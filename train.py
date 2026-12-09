@@ -29,16 +29,18 @@ from pathlib import Path
 from tqdm import tqdm
 
 from dataloader import get_dataloaders
-from baseline import BaselineLSTM
+from transformer import SimpleTransformer
 
 
 # ── Default hyperparameters ────────────────────────────────────────────────────
 CONFIG = {
-    "hidden_size":   128,
-    "num_layers":    2,
-    "dropout":       0.0,
-    "batch_size":    64,
-    "learning_rate": 1e-2,
+    "d_model":         128,
+    "nhead":           4,
+    "num_layers":      2,
+    "dim_feedforward": 256,
+    "dropout":         0.1,
+    "batch_size":      64,
+    "learning_rate":   5e-4,   # transformers need a much lower LR than the LSTM's 1e-2
     "num_epochs":    100,
     "patience":      10,      # early stopping patience (epochs)
     "patience_lr":   5,      # ReduceLROnPlateau patience (epochs)
@@ -156,10 +158,12 @@ def main(args):
     torch.save({"mean": mean, "std": std}, norm_stats_path)
 
     # ── Model, optimiser, scheduler ───────────────────────────────────────────
-    model = BaselineLSTM(
-        hidden_size = CONFIG["hidden_size"],
-        num_layers  = CONFIG["num_layers"],
-        dropout     = CONFIG["dropout"],
+    model = SimpleTransformer(
+        d_model         = CONFIG["d_model"],
+        nhead           = CONFIG["nhead"],
+        num_layers      = CONFIG["num_layers"],
+        dim_feedforward = CONFIG["dim_feedforward"],
+        dropout         = CONFIG["dropout"],
     ).to(device)
     print(f"\nModel: {model.__class__.__name__}")
     print(f"Trainable parameters: {model.count_parameters():,}")
@@ -201,7 +205,7 @@ def main(args):
     # ── Wandb initialisation ──────────────────────────────────────────────────
     # resume="allow" appends to the existing run when wandb_id matches
     run_name = args.run_name or (
-        f"baseline-lr{CONFIG['learning_rate']}-h{CONFIG['hidden_size']}"
+        f"transformer-lr{CONFIG['learning_rate']}-d{CONFIG['d_model']}"
     )
     wandb.init(
         project = "CSE 5526 - Programming Challenge",
