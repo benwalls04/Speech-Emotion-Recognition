@@ -1,0 +1,15 @@
+# data
+Dataset.zip
+dataset/
+
+# model outputs
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+runs/
+wandb/
+
+# misc
+.DS_Store
+__pycache__/
