@@ -19,6 +19,26 @@ import torch.nn as nn
 from dataloader import N_MELS, EMOTION_LABELS
 
 
+class AttentionPool(nn.Module):
+    """Learned weighted average over time steps."""
+
+    def __init__(self, dim, dropout=0.0):
+        super(AttentionPool, self).__init__()
+        self.score = nn.Sequential(
+            nn.Dropout(dropout),
+            nn.Linear(dim, dim),
+            nn.Tanh(),
+            nn.Linear(dim, 1),
+        )
+
+    def forward(self, h, mask=None):
+        scores = self.score(h).squeeze(-1)                
+        if mask is not None:
+            scores = scores.masked_fill(~mask, float("-inf"))
+        weights = torch.softmax(scores, dim=1)            
+        return (weights.unsqueeze(-1) * h).sum(dim=1)   
+
+
 class BaselineLSTM(nn.Module):
     """2-layer LSTM baseline for speech emotion recognition.
 
@@ -48,11 +68,17 @@ class BaselineLSTM(nn.Module):
             input_size  = input_size,
             hidden_size = hidden_size,
             num_layers  = num_layers,
+            bidirectional = True,
             batch_first = True,
             dropout     = dropout if num_layers > 1 else 0.0,
         )
 
-        self.fc = nn.Linear(hidden_size, num_classes)
+        # Attention pooling over time (*2 for bidirectional)
+        self.pool = AttentionPool(hidden_size * 2, dropout=dropout)
+        self.pool_dropout = nn.Dropout(dropout)
+
+        # self.fc = nn.Linear(hidden_size, num_classes)
+        self.fc = nn.Linear(hidden_size * 2, num_classes) # *2 for bidirectional
 
         self._init_weights()
 
@@ -80,10 +106,17 @@ class BaselineLSTM(nn.Module):
         lstm_out, _ = self.lstm(x)
 
         # Take the last time step: (batch, hidden_size)
-        last_out = lstm_out[:, -1, :]
+        # last_out = lstm_out[:, -1, :]
+        #logits = self.fc(last_out)
+
+        # Mean pooling over time: (batch, hidden_size * 2)
+        pooled = lstm_out.mean(dim=1)
+
+        # Attention pooling over time: (batch, hidden_size * 2)
+        # pooled = self.pool(lstm_out)
 
         # Output layer: (batch, num_classes)
-        logits = self.fc(last_out)
+        logits = self.fc(self.pool_dropout(pooled))
 
         return logits
 

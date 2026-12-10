@@ -39,6 +39,7 @@ from sklearn.metrics import f1_score, classification_report, confusion_matrix
 from dataloader import (SpeechEmotionDataset, EMOTION_LABELS, IDX_TO_EMOTION,
                         SAMPLE_RATE, WIN_SIZE, HOP_SIZE, N_MELS, MAX_FRAMES)
 from baseline import BaselineLSTM
+from hybrid import HybridCNNLSTM
 
 
 # ── Inference ──────────────────────────────────────────────────────────────────
@@ -177,7 +178,8 @@ def main(args):
     print(f"Test clips     : {len(test_dataset)}")
 
     # Load model
-    model = BaselineLSTM().to(device)
+    #model = BaselineLSTM().to(device)
+    model = HybridCNNLSTM(hidden_size=64, num_layers=1).to(device)
     model.load_state_dict(torch.load(model_path, map_location=device))
     print(f"Model loaded from : {model_path}")
 

@@ -104,18 +104,31 @@ class SpeechEmotionDataset(Dataset):
         if waveform.shape[0] > 1:
             waveform = waveform.mean(dim=0, keepdim=True)
 
+        # Pad (with zeros = silence) or truncate the waveform to the number of
+        # samples that yields max_frames, so padding goes through the same
+        # Mel + dB pipeline as real audio.
+        max_samples = self.max_frames * HOP_SIZE
+        n_samples = waveform.shape[-1]
+        if n_samples < max_samples:
+            waveform = torch.nn.functional.pad(waveform, (0, max_samples - n_samples))
+        else:
+            waveform = waveform[..., :max_samples]
+
         # Mel-spectrogram: (1, n_mels, time_frames)
         spec = self.transform(waveform)
 
         # Log compression
         spec = T.AmplitudeToDB()(spec)
 
-        # Pad or truncate to max_frames
-        n_frames = spec.shape[-1]
-        if n_frames < self.max_frames:
-            spec = torch.nn.functional.pad(spec, (0, self.max_frames - n_frames))
-        else:
-            spec = spec[..., :self.max_frames]
+        # pad or truncate the spectrogram to max_frames (pads with 0 dB)
+        # n_frames = spec.shape[-1]
+        # if n_frames < self.max_frames:
+        #     spec = torch.nn.functional.pad(spec, (0, self.max_frames - n_frames))
+        # else:
+        #     spec = spec[..., :self.max_frames]
+
+        # Trim to exactly max_frames (center=True STFT gives max_frames + 1) -> silence
+        spec = spec[..., :self.max_frames]
 
         # Normalise
         if self.mean is not None and self.std is not None:

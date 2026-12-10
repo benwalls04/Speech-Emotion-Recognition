@@ -3,7 +3,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --time=6:00:00
 #SBATCH --job-name=test_job
-#SBATCH --account=PAS3150
+#SBATCH --account=PAS3515
 #SBATCH --mem=64gb
 #SBATCH --cpus-per-task=11
 #SBATCH --gpus-per-node=1

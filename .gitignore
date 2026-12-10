@@ -1,6 +1,7 @@
 # data
 Dataset.zip
 dataset/
+results/
 
 # model outputs
 checkpoints/
@@ -13,3 +14,5 @@ wandb/
 # misc
 .DS_Store
 __pycache__/
+
+slurm-*.out
