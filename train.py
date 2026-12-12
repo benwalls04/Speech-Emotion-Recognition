@@ -22,6 +22,7 @@ Outputs saved to <results_dir>/<team_name>/:
 import os
 import argparse
 import wandb
+from wandb.sdk.lib.runid import generate_id
 import torch
 import torch.nn as nn
 import matplotlib.pyplot as plt
@@ -30,12 +31,14 @@ from tqdm import tqdm
 
 from dataloader import get_dataloaders
 from baseline import BaselineLSTM
-
+from model import BiLSTM_CNN
 
 # ── Default hyperparameters ────────────────────────────────────────────────────
 CONFIG = {
-    "hidden_size":   128,
-    "num_layers":    2,
+    "bilstm_hidden_size":   128,
+    "bilstm_num_layers":    2,
+    "attention_hidden_dim": 128,
+    "fc_hidden_dim": 128,
     "dropout":       0.0,
     "batch_size":    64,
     "learning_rate": 1e-2,
@@ -156,9 +159,11 @@ def main(args):
     torch.save({"mean": mean, "std": std}, norm_stats_path)
 
     # ── Model, optimiser, scheduler ───────────────────────────────────────────
-    model = BaselineLSTM(
-        hidden_size = CONFIG["hidden_size"],
-        num_layers  = CONFIG["num_layers"],
+    model = BiLSTM_CNN(
+        bilstm_hidden_size = CONFIG["bilstm_hidden_size"],
+        bilstm_num_layers  = CONFIG["bilstm_num_layers"],
+        attention_hidden_dim=CONFIG["attention_hidden_dim"],
+        fc_hidden_dim=CONFIG["fc_hidden_dim"],
         dropout     = CONFIG["dropout"],
     ).to(device)
     print(f"\nModel: {model.__class__.__name__}")
@@ -177,7 +182,7 @@ def main(args):
     stopped_epoch    = None
     train_losses, val_losses = [], []
     train_accs,   val_accs   = [], []
-    wandb_id = wandb.util.generate_id()   # new ID by default
+    wandb_id = generate_id()   # new ID by default
 
     if checkpoint_path.exists():
         print(f"\nFound checkpoint at {checkpoint_path}. Resuming training...")
